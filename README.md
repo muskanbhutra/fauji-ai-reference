@@ -76,13 +76,13 @@ area is found. How each score is computed is in `scripts/eval/`.
 | `server/skills/` | Side-panel pages and scripts for the aircraft comparison skill |
 | `scripts/` | Data pipeline: download, clean, build training sets, fine-tune, compare |
 | `scripts/eval/` | Evaluation: exam builder, scoring, manual evaluation, leak check |
-| `scripts/usaf/`, `scripts/usi/` | Pipelines for the USAF and USI document sources (with their own READMEs) |
+| `scripts/usaf/`, `scripts/usi/` | Pipelines for the USAF and USI document sources |
 | `tests/` | Automated checks for the server, sign-in, routing, skills and web app |
 | `docs/` | Experiment log |
 
 ## What is not here, and why
 
-- **Data and corpus:** third-party documents carry their own licences and are not mine to republish.
+- **Data and corpus:** not mine to republish.
 - **Model weights and adapters:** derived from that data.
 - **Patrol-planning solver:** someone else's published work.
 - **Deployment setup and credentials:** removed on purpose. Placeholders such as `REPLACE_WITH_YOUR_KEY`
@@ -95,5 +95,5 @@ decisions. The code expects a private corpus, so it is not meant to be run end t
 
 ## Author
 
-[Your name], [your email]
-Shared with permission of [supervisor / institution], as noted in the usage terms.
+Muskan Bhutra
+muskan29bhutra@gmail.com

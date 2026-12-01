@@ -51,11 +51,8 @@ values are unverified. In particular, they have **not** been checked by a servin
 used for any operational, safety or defence decision. Nothing here is an official position of any
 organisation.
 
-## Permission to publish
-
-This project is part of academic work with a government connection. It is shared publicly with the
-permission of [supervisor / institution], obtained on [date].
 
 ## Contact
+Muskan Bhutra
+muskan29bhutra@gmail.com
 
-[Your name], [your email]
