@@ -1,0 +1,6 @@
+id,date,name,type,what_changed,compared_to,facts,no_madeup,style,format,blind_win_pct,manual_score,planning_score,decision,note
+E00,2026-10-12,base,baseline,plain Qwen2.5-7B-Instruct no search,-,8.2,0,2.3,4,,,,reference,no search: facts mostly missing
+E01,2026-10-12,sft_ep3,finetune,CPT 1 epoch + SFT 3 epochs (closed-book),base,11.0,35,2.9,6,,,,drop,sounds right but invents details
+E02,2026-10-12,base_rag,rag,BM25 search top-4 chunks,base,80.3,100,4.02,52,,,,keep (v0 deployed),current best
+E03,2026-10-12,sft_ep3_rag,finetune,sft_ep3 + search,base_rag,68.5,75,3.76,20,,,,drop,fine-tuned model ignores excerpts
+E04,2026-10-13,base_rag_style,prompt,register instruction in system prompt,base_rag,77.2,90,3.96,42,47.7,,,drop,lost on facts/format/no-made-up; no style gain

@@ -1,0 +1,14 @@
+torch>=2.3.0
+transformers>=4.44.0
+peft>=0.12.0
+bitsandbytes>=0.43.1
+accelerate>=0.33.0
+datasets>=2.20.0
+trl>=0.9.6
+pdfplumber>=0.11.0
+requests>=2.32.0
+tqdm>=4.66.0
+sentencepiece>=0.2.0
+anthropic>=0.40.0
+beautifulsoup4>=4.12.0
+ddgs>=5.0.0

@@ -1,0 +1,23 @@
+# data, models and anything derived from them
+data/
+output/
+*.jsonl
+*.pdf
+*.safetensors
+*.gguf
+*.bin
+adapter*/
+checkpoint*/
+
+# environments, caches, secrets, logs, backups
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.env
+api_code.txt
+cloudflare.txt
+*.log
+*.bak*
+.DS_Store

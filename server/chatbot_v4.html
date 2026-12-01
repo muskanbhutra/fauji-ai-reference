@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a5c3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="fauji.ai">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>fauji.ai: AI assistant who speaks Indian Armed Forces language</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiLoaded = true; if (window.gsiReady) window.gsiReady();"></script>
+<link rel="stylesheet" href="skills/skills_panel.css">
+<style>
+  /* v4 look. Loaded after skills_panel.css so these rules win where both set the same thing. */
+  :root { --green: #1a5c3f; --line: #e6e6e6; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #1a1a1a; background: #fff; }
+  button { font-family: inherit; }
+  #layout { display: flex; height: 100vh; height: 100dvh; }
+  #chatCol { flex: 1 1 auto; max-width: 840px; margin: 0 auto; padding: 0 20px 10px; display: flex; flex-direction: column;
+             height: 100vh; height: 100dvh; box-sizing: border-box; min-width: 0; }
+
+  /* header */
+  #topRow { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .logo { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--green); color: white;
+          display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; }
+  .brand .name { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  .brand .name span { color: var(--green); }
+  .brand .tag { font-size: 12.5px; color: #777; line-height: 1.3; }
+  #headBtns { display: flex; align-items: center; gap: 8px; flex: none; }
+  .hbtn { border: 1px solid #d9d9d9; background: white; color: #333; border-radius: 8px; padding: 6px 12px;
+          font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .hbtn:hover { background: #f4f4f4; }
+  #infoBtn, #newChatBtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; color: #666; display: inline-flex; align-items: center; justify-content: center; }
+  #skillsBtn { border: 1px solid var(--green); background: white; color: var(--green); border-radius: 8px;
+               padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  #skillsBtn:hover { background: #eef6f1; }
+  #about { margin: 10px 0 0; padding: 10px 14px; font-size: 13px; line-height: 1.5; color: #555;
+           background: #f6f8f7; border: 1px solid var(--line); border-radius: 10px; }
+  #about[hidden] { display: none; }
+  #about p { margin: 0; }
+
+  /* messages */
+  #chatWindow { flex: 1; overflow-y: auto; padding: 18px 0; display: flex; flex-direction: column; gap: 22px; }
+  #chatWindow { scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #chatWindow::-webkit-scrollbar { display: none; }
+  #chatWindow:empty { display: none; }
+  .msg { line-height: 1.6; font-size: 15px; }
+  .msg.user { align-self: flex-end; max-width: 80%; background: var(--green); color: white; padding: 10px 16px;
+              border-radius: 18px 18px 4px 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.assistant { align-self: stretch; position: relative; padding-left: 42px; min-width: 0; }
+  .msg.assistant::before { content: "F"; position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+                           background: var(--green); color: white; font-weight: 700; font-size: 15px;
+                           display: flex; align-items: center; justify-content: center; }
+  .msg.assistant .response { overflow-wrap: anywhere; }
+  .msg.assistant .response > :first-child { margin-top: 0; }
+  .msg.assistant .response p { margin: 0 0 10px; }
+  .msg.assistant .response ul, .msg.assistant .response ol { margin: 0 0 10px; padding-left: 22px; }
+  .msg.assistant .response code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .msg.assistant .response pre { background: rgba(0,0,0,0.06); padding: 8px 10px; border-radius: 6px; overflow-x: auto; }
+  .msg.assistant .response table { border-collapse: collapse; margin: 0 0 10px; display: block; overflow-x: auto; }
+  .msg.assistant .response th, .msg.assistant .response td { border: 1px solid #ddd; padding: 4px 8px; font-size: 14px; }
+
+  /* waiting dots: shown only while an answer is being generated and nothing has arrived yet */
+  .msg.assistant .response:empty::after { content: none; }
+  body:has(#stopBtn:not(:disabled)) .msg.assistant .response:empty::after {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #9a9a9a;
+    margin: 12px 30px 0 4px; box-shadow: 12px 0 #9a9a9a, 24px 0 #9a9a9a; animation: fauji-wait 1.1s ease-in-out infinite; }
+  @keyframes fauji-wait { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+  /* icons under each answer */
+  .toolbar { margin-top: 6px; display: flex; gap: 2px; align-items: center; }
+  .toolbar button { border: none; background: none; border-radius: 6px; padding: 5px 7px; color: #777; cursor: pointer;
+                    display: inline-flex; align-items: center; }
+  .toolbar button:hover { background: #f0f0f0; color: #333; }
+  .toolbar button.copied { color: var(--green); }
+  .toolbar button.active-up { background: #e6f4ea; color: var(--green); }
+  .toolbar button.active-down { background: #fdeaea; color: #b3261e; }
+  .toolbar .feedback-status { font-size: 12px; color: #888; margin-left: 6px; }
+  /* thumbs-down form */
+  .fb-form { margin-top: 8px; padding: 12px; border: 1px solid #e3e3e3; border-radius: 12px; background: #fafafa; max-width: 520px; }
+  .fb-form .fb-title { font-size: 13px; font-weight: 600; color: #444; margin-bottom: 8px; }
+  .fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fb-chip { border: 1px solid #d0d0d0; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13px; color: #444; cursor: pointer; }
+  .fb-chip:hover { background: #f0f0f0; }
+  .fb-chip.on { background: #fdeaea; border-color: #b3261e; color: #b3261e; }
+  .fb-form textarea { width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid #d0d0d0; border-radius: 8px; padding: 8px 10px;
+                      font: inherit; font-size: 16px; resize: vertical; min-height: 56px; }
+  .fb-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .fb-actions button { border: 1px solid #d0d0d0; background: #fff; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  .fb-actions button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .fb-actions button:disabled { opacity: .6; cursor: default; }
+  .truncated-note { font-size: 12px; color: #b45309; font-style: italic; margin-top: 6px; }
+
+  .sources { margin-top: 8px; font-size: 12px; color: #555; }
+  .sources summary { cursor: pointer; color: #666; font-weight: 600; width: fit-content; }
+  .sources ol { margin: 6px 0 0; padding-left: 20px; }
+  .sources li { margin-bottom: 6px; }
+  .sources .doc { font-weight: 600; color: #333; }
+  .sources .snip { white-space: pre-wrap; color: #666; }
+  .sources .doc.uploaded { color: var(--green); }
+
+  /* empty screen (shown by CSS only while the chat window has no messages) */
+  #welcome { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+             gap: 8px; text-align: center; padding: 20px 0; }
+  #chatWindow:empty + #welcome { display: flex; }
+  #welcome .logo { width: 52px; height: 52px; border-radius: 14px; font-size: 28px; }
+  #welcome h1 { margin: 6px 0 0; font-size: 26px; letter-spacing: -0.01em; }
+  #welcome h1 span { color: var(--green); }
+  #welcome p { margin: 0 0 14px; color: #777; font-size: 14px; }
+  .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 640px; }
+  .ex { text-align: left; border: 1px solid var(--line); background: white; border-radius: 12px; padding: 12px 14px;
+        font-size: 13.5px; line-height: 1.4; color: #333; cursor: pointer; }
+  .ex:hover { background: #f6f8f7; border-color: var(--green); }
+
+  /* attached files, patrol-plan chip and the "open the planner?" question sit above the input box */
+  #docChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #docChips:empty { display: none; }
+  .chip { display: flex; align-items: center; gap: 6px; background: #eef6f1; border: 1px solid var(--green);
+          color: var(--green); border-radius: 14px; padding: 3px 6px 3px 10px; font-size: 12px; max-width: 100%; }
+  .chip.busy { background: #fff7e0; border-color: #b45309; color: #b45309; }
+  .chip .x { cursor: pointer; border: none; background: none; color: #b3261e; font-size: 15px; padding: 0 4px; line-height: 1; }
+
+  /* input box */
+  #inputRow { display: flex; align-items: flex-end; box-sizing: border-box; gap: 6px; margin-top: 10px; padding: 4px 4px 4px 8px;
+              border: 1px solid #d0d0d0; border-radius: 24px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #inputRow:focus-within { border-color: var(--green); }
+  #promptInput { flex: 1; min-width: 0; border: none; outline: none; resize: none; background: transparent;
+                 font-family: inherit; font-size: 15px; line-height: 20px; padding: 6px 4px; box-sizing: border-box; height: 32px; max-height: 180px; display: block; scrollbar-width: none; }
+  #promptInput::-webkit-scrollbar { display: none; }
+  #inputRow button { flex: none; width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; cursor: pointer;
+                     display: flex; align-items: center; justify-content: center; }
+  #inputRow #attachBtn { background: transparent; color: #555; }
+  #inputRow #attachBtn:hover { background: #f0f0f0; }
+  #inputRow #sendBtn { background: var(--green); color: white; }
+  #inputRow.empty #sendBtn { background: #c4d2ca; cursor: default; }
+  #inputRow #stopBtn { background: #b3261e; color: white; }
+  #inputRow #sendBtn:disabled, #inputRow #stopBtn:disabled { display: none; }   /* one round button: Send, or Stop while streaming */
+  .status { font-size: 12px; color: #888; margin-top: 6px; min-height: 16px; text-align: center; }
+  .notice { font-size: 12px; color: #b45309; margin-top: 2px; text-align: center; }
+  .notice:empty { display: none; }
+
+  /* touch screens have no hover, so the attach warning is shown as a small line */
+  .demo-note { display: none; font-size: 11.5px; color: #b45309; text-align: center; margin-top: 2px; }
+  @media (hover: none) { .demo-note { display: block; } }
+
+  /* phones and small tablets */
+  @media (max-width: 700px) {
+    #chatCol { padding: 0 12px calc(8px + env(safe-area-inset-bottom)); }
+    #topRow { padding: 10px 0 8px; gap: 8px; }
+    .brand .tag { display: none; }                         /* the long tagline does not fit next to the buttons */
+    .brand .name { font-size: 18px; }
+    .hbtn, #skillsBtn { min-height: 36px; }
+    #infoBtn, #newChatBtn { width: 36px; height: 36px; }
+    #chatWindow { padding: 14px 0; gap: 18px; }
+    .msg { font-size: 15px; }
+    .msg.user { max-width: 88%; }
+    .msg.assistant { padding-left: 36px; }
+    .msg.assistant::before { width: 26px; height: 26px; font-size: 13px; }
+    .toolbar { gap: 0; }
+    .toolbar button { padding: 9px 11px; }                 /* bigger touch targets */
+    .examples { grid-template-columns: 1fr; }
+    #welcome h1 { font-size: 24px; }
+    #welcome .logo { width: 46px; height: 46px; font-size: 24px; }
+    #promptInput { font-size: 16px; }                      /* 16 px stops iPhones zooming in when the box is tapped */
+    #inputRow #attachBtn, #inputRow #sendBtn, #inputRow #stopBtn { width: 36px; height: 36px; }
+    #promptInput { height: 36px; line-height: 20px; padding: 8px 4px; }
+
+    /* Skills panel: full screen instead of beside the chat; its x button returns to the chat */
+    #layout.open #chatCol { display: none; }
+    #layout.open #sidePanel, #layout.open.chat-hidden #sidePanel { width: 100%; min-width: 0; flex: 1 1 auto; height: 100vh; height: 100dvh; }
+    #layout #spDivider { display: none; }
+    #spChatToggle { display: none; }
+    .sp-head { padding: 10px 12px; }
+    .sp-head button { padding: 7px 12px; }
+  }
+
+  /* sign-in screen (covers the page until the user has signed in with Google) */
+  #signin { position: fixed; inset: 0; z-index: 1000; background: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #signin[hidden] { display: none; }
+  .signin-card { width: 100%; max-width: 380px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .signin-card .logo { width: 52px; height: 52px; border-radius: 14px; font-size: 28px; }
+  .signin-card h1 { margin: 6px 0 0; font-size: 26px; letter-spacing: -0.01em; }
+  .signin-card h1 span { color: var(--green); }
+  .signin-card p { margin: 0; color: #666; font-size: 14px; line-height: 1.5; }
+  #gsiButton { min-height: 44px; margin: 14px 0 4px; display: flex; justify-content: center; }
+  .signin-msg { color: #b3261e !important; font-size: 13px !important; min-height: 18px; }
+  .signin-note { color: #888 !important; font-size: 12px !important; }
+
+  /* account button in the header: first letter of the Gmail address, menu with the address and Sign out */
+  #userWrap { position: relative; }
+  #userWrap[hidden] { display: none; }
+  #userBtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #eef6f1; border: 1px solid var(--green);
+             color: var(--green); font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+  #userMenu { position: absolute; right: 0; top: 38px; z-index: 60; min-width: 220px; max-width: 280px; background: #fff;
+              border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 12px; }
+  #userMenu[hidden] { display: none; }
+  #userEmail { font-size: 13px; color: #555; margin-bottom: 10px; overflow-wrap: anywhere; }
+  #signOutBtn { width: 100%; border: 1px solid #d9d9d9; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+  #signOutBtn:hover { background: #f4f4f4; }
+  @media (max-width: 700px) { #userBtn { width: 36px; height: 36px; } }
+</style>
+</head>
+<body>
+
+<div id="signin">
+  <div class="signin-card">
+    <div class="logo" aria-hidden="true">F</div>
+    <h1>fauji<span>.ai</span></h1>
+    <p>Sign in with your Google account to use the assistant.</p>
+    <div id="gsiButton"></div>
+    <p class="signin-msg" id="signinMsg"></p>
+    <p class="signin-note">Feedback you give (thumbs up or down) is saved together with your Google email address and the conversation up to that answer.</p>
+  </div>
+</div>
+
+<div id="layout">
+<div id="chatCol">
+
+<div id="topRow">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">F</div>
+    <div>
+      <div class="name">fauji<span>.ai</span></div>
+      <div class="tag">AI assistant who speaks Indian Armed Forces language</div>
+    </div>
+  </div>
+  <div id="headBtns">
+    <button id="newChatBtn" class="hbtn" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+    <button id="infoBtn" class="hbtn" title="How this works" aria-label="How this works">?</button>
+    <button id="skillsBtn" title="Open the skills panel (patrol planner, aircraft specifications)">Skills</button>
+    <div id="userWrap" hidden>
+      <button id="userBtn" class="hbtn" aria-haspopup="true" aria-label="Account"></button>
+      <div id="userMenu" hidden>
+        <div id="userEmail"></div>
+        <button id="signOutBtn" type="button">Sign out</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="about" hidden>
+  <p>Answers are based on searched doctrine excerpts (shown under each answer as Sources). Responses stream in live. Use the thumbs under an answer to flag good or bad answers, that feedback is saved for review. Use the paperclip to attach a PDF, DOCX or TXT file (up to 3 files, 20 MB each): your questions are then answered from your file as well. The file is kept only for this chat session. Use Skills for the patrol planner and the aircraft specifications.</p>
+</div>
+
+<div id="chatWindow"></div><div id="welcome">
+  <div class="logo" aria-hidden="true">F</div>
+  <h1>fauji<span>.ai</span></h1>
+  <p>Ask about Indian Armed Forces, NATO and USAF doctrine.</p>
+  <div class="examples">
+    <button class="ex" data-q="Explain the purpose of India's Joint Doctrine for Multi-Domain Operations.">Explain the purpose of India's Joint Doctrine for Multi-Domain Operations.</button>
+    <button class="ex" data-q="What does the Integrated Defence Staff do in the Indian tri-service structure, and why was it created?">What does the Integrated Defence Staff do, and why was it created?</button>
+    <button class="ex" data-q="What is meant by force protection in a joint operations context?">What is meant by force protection in a joint operations context?</button>
+    <button class="ex" data-q="Draft a situation report format for reporting an unidentified radar contact near the border.">Draft a situation report format for an unidentified radar contact.</button>
+  </div>
+</div>
+
+<div id="composer">
+  <div id="attachArea"><div id="docChips"></div></div>
+  <div id="inputRow" class="empty">
+    <button id="attachBtn" title="Attach a document (PDF, DOCX or TXT). Public demo: do not attach sensitive or classified documents." aria-label="Attach a document" onclick="document.getElementById('fileInput').click()">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+    </button>
+    <input type="file" id="fileInput" accept=".pdf,.docx,.txt" multiple style="display:none">
+    <textarea id="promptInput" rows="1" placeholder="Message fauji.ai..."></textarea>
+    <button id="sendBtn" onclick="sendMessage()" title="Send" aria-label="Send">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+    </button>
+    <button id="stopBtn" onclick="stopStreaming()" title="Stop" aria-label="Stop" disabled>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+    </button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="notice" id="notice"></div>
+  <div class="demo-note">Public demo: do not attach sensitive or classified documents.</div>
+</div>
+
+</div><!-- /chatCol -->
+
+<div id="spDivider" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
+<aside id="sidePanel" hidden>
+  <div class="sp-head">
+    <label for="skillSelect">Skill</label>
+    <select id="skillSelect">
+      <option value="patrol_planning">Patrol planner</option>
+      <option value="aircraft_specs">Aircraft specifications</option>
+    </select>
+    <span class="sp-grow"></span>
+    <button id="spChatToggle" title="Hide or show the chat">Hide chat</button>
+    <button id="spClose" title="Close the panel">&#10005;</button>
+  </div>
+  <section class="sp-sec collapsed" id="secGuide">
+    <button class="sp-sechead" aria-expanded="false">&#9656; Guide</button>
+    <div class="sp-secbody sp-guide" id="guideBody"></div>
+  </section>
+  <section class="sp-sec" id="secInputs">
+    <button class="sp-sechead" aria-expanded="true">&#9662; Inputs</button>
+    <div class="sp-secbody"><iframe id="formFrame" src="skills/patrol_form.html" title="Patrol planner inputs"></iframe></div>
+  </section>
+  <section class="sp-sec" id="secResult">
+    <button class="sp-sechead" aria-expanded="true">&#9662; Result</button>
+    <div class="sp-secbody">
+      <div id="resultEmpty">No result yet. Fill in the inputs and press Generate timetable.</div>
+      <iframe id="resultFrame" title="Patrol timetable" hidden></iframe>
+    </div>
+  </section>
+</aside>
+</div><!-- /layout -->
+
+<script>
+// CHAT_URL / FEEDBACK_URL: the address of the chatbot server (the tunnel watchdog keeps these two lines current).
+const CHAT_URL = "https://YOUR-TUNNEL.trycloudflare.com/chat";
+const FEEDBACK_URL = "https://YOUR-TUNNEL.trycloudflare.com/feedback";
+// The shared API key is no longer in this page: requests are signed in with Google (below). The name stays,
+// empty, because skills/skills_panel.js still puts it in its request headers; the fetch wrapper below drops that header.
+const API_KEY = "REPLACE_WITH_YOUR_KEY";
+const UPLOAD_URL = CHAT_URL.replace(/\/chat$/, '/upload');   // follows CHAT_URL, so the tunnel watchdog needs no change
+const MAX_FILE_MB = 20, MAX_DOCS = 3;
+
+// ---------------------------------------------------------------- Google sign-in
+// The page signs in with Google and gets an "ID token": a signed piece of text saying which Gmail address this is,
+// valid for about an hour. The fetch wrapper below adds it to every request to the chatbot server; the SERVER checks
+// it (server/auth.py), the page only reads the email out of it to show it. The token lives in this browser tab
+// (sessionStorage) and is never logged. When it has expired the sign-in screen comes back, and the request that was
+// waiting is sent as soon as the user has signed in.
+const GOOGLE_CLIENT_ID = "YOUR_CLIENT_ID.apps.googleusercontent.com";
+const TOKEN_KEY = 'fauji.idToken';
+const BACKEND_ORIGIN = new URL(CHAT_URL, location.href).origin;
+let idToken = null, googleReady = false;
+const tokenWaiters = [];                 // requests waiting for a (new) token
+try { idToken = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+
+function tokenInfo(t) {                  // what the token says (for display and the expiry check only)
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; }
+}
+function tokenValid(t) { const p = t && tokenInfo(t); return !!(p && p.exp * 1000 > Date.now() + 60000); }   // at least a minute left
+function saveToken(t) {
+  idToken = t;
+  try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+}
+function getIdToken() {
+  if (tokenValid(idToken)) return Promise.resolve(idToken);
+  return new Promise(resolve => { tokenWaiters.push(resolve); showSignIn(); });
+}
+function showSignIn(msg) {
+  document.getElementById('signin').hidden = false;
+  document.getElementById('signinMsg').textContent = msg || '';
+  document.getElementById('userWrap').hidden = true;
+  if (googleReady) { try { google.accounts.id.prompt(); } catch (e) {} }   // a returning user is signed in again with one tap
+}
+function updateUserUi() {
+  const p = tokenValid(idToken) ? tokenInfo(idToken) : null;
+  const email = (p && p.email) || '';
+  document.getElementById('signin').hidden = !!email;
+  document.getElementById('userWrap').hidden = !email;
+  document.getElementById('userBtn').textContent = email ? email[0].toUpperCase() : '';
+  document.getElementById('userBtn').title = email;
+  document.getElementById('userEmail').textContent = email;
+}
+function onGoogleCredential(resp) {
+  if (!resp || !resp.credential) return;
+  saveToken(resp.credential);
+  updateUserUi();
+  tokenWaiters.splice(0).forEach(resolve => resolve(idToken));
+}
+function initGoogle() {
+  if (googleReady || !window.google || !google.accounts) return;
+  googleReady = true;
+  document.getElementById('signinMsg').textContent = '';
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, auto_select: true });
+  google.accounts.id.renderButton(document.getElementById('gsiButton'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
+  if (!tokenValid(idToken)) google.accounts.id.prompt();
+}
+function signOut() {                     // forget the token and everything kept in this tab (conversation, plan), then start fresh
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  location.reload();
+}
+window.gsiReady = initGoogle;            // called by the <script> tag that loads Google's code, once it has loaded
+if (window.__gsiLoaded) initGoogle();
+updateUserUi();                          // already signed in (page refresh within the hour)? hide the sign-in screen
+setTimeout(() => { if (!googleReady && !tokenValid(idToken)) showSignIn('Google sign-in could not be loaded. Check your internet connection and reload the page.'); }, 8000);
+document.getElementById('userBtn').onclick = e => { e.stopPropagation(); const m = document.getElementById('userMenu'); m.hidden = !m.hidden; };
+document.addEventListener('click', () => { document.getElementById('userMenu').hidden = true; });
+document.getElementById('userMenu').onclick = e => e.stopPropagation();
+document.getElementById('signOutBtn').onclick = signOut;
+
+// Every request to the chatbot server (chat, feedback, upload, skills; this page and skills/skills_panel.js alike) goes
+// through here: the Google token is added in place of the old API key. A 401 means the server did not accept the token
+// (for example it expired): sign in again, once, and send the request again.
+const _fetch = window.fetch.bind(window);
+window.fetch = async function (input, init) {
+  const url = typeof input === 'string' ? input : ((input && input.url) || '');
+  let origin = ''; try { origin = new URL(url, location.href).origin; } catch (e) {}
+  if (origin !== BACKEND_ORIGIN) return _fetch(input, init);
+  const send = async () => {
+    const token = await getIdToken();
+    const headers = new Headers((init && init.headers) || {});
+    headers.delete('x-api-key');
+    headers.set('Authorization', 'Bearer ' + token);
+    return _fetch(input, Object.assign({}, init, { headers }));
+  };
+  let resp = await send();
+  if (resp.status === 401) { saveToken(null); resp = await send(); }
+  return resp;
+};
+
+function makeSessionId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+const SESSION_ID = makeSessionId();   // new on every page load: attached files belong to this page session
+let docs = [];                        // attached files: [{name, doc_id, pages, mode, busy}]
+
+let messages = [];          // [{role, content}], the full conversation so far
+let currentController = null;
+
+const chatWindow = document.getElementById('chatWindow');
+const status = document.getElementById('status');
+const sendBtn = document.getElementById('sendBtn');
+const stopBtn = document.getElementById('stopBtn');
+const promptInput = document.getElementById('promptInput');
+
+promptInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ---------------------------------------------------------------- v4 interface helpers (no change to chat/upload logic)
+const _svg = p => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const ICON = {
+  copy:  _svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  regen: _svg('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+  up:    _svg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
+  down:  _svg('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>')
+};
+
+// text box grows with the text (up to 180 px); Send turns grey while the box is empty
+function syncInput() {
+  promptInput.style.height = 'auto';
+  promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + 'px';
+  document.getElementById('inputRow').classList.toggle('empty', !promptInput.value.trim());
+}
+promptInput.addEventListener('input', syncInput);
+
+async function copyAnswer(index, btn) {
+  try {
+    await navigator.clipboard.writeText(messages[index].content || '');
+    btn.classList.add('copied'); btn.title = 'Copied';
+    setTimeout(() => { btn.classList.remove('copied'); btn.title = 'Copy answer'; }, 1500);
+  } catch (e) { status.textContent = 'Could not copy the answer.'; }
+}
+
+// New chat: clears the conversation only. Attached files stay (their chips remain visible; remove them with the x).
+function newChat() {
+  if (currentController) { status.textContent = 'Press Stop first, then start a new chat.'; return; }
+  messages = [];
+  if (window.resetPlanChat) window.resetPlanChat();   // detach the patrol plan too (defined in skills/skills_panel.js)
+  renderAll();
+  status.textContent = '';
+  notice('');
+  promptInput.value = '';
+  syncInput();
+  promptInput.focus();
+}
+document.getElementById('newChatBtn').onclick = newChat;
+document.getElementById('infoBtn').onclick = () => { const a = document.getElementById('about'); a.hidden = !a.hidden; };
+document.querySelectorAll('.ex').forEach(b => b.onclick = () => { promptInput.value = b.dataset.q; syncInput(); sendMessage(); });
+
+function renderAll() {
+  chatWindow.innerHTML = "";
+  messages.forEach((m, i) => {
+    if (m.role === 'user') {
+      const div = document.createElement('div');
+      div.className = 'msg user';
+      div.textContent = m.content;
+      chatWindow.appendChild(div);
+    } else {
+      appendAssistantBubble(m.content, i, m.turn_id, m.truncated, m.vote, m.sources);
+    }
+  });
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function appendAssistantBubble(content, index, turnId, truncated, vote, sources) {
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = `msg-${index}`;
+
+  const responseDiv = document.createElement('div');
+  responseDiv.className = 'response';
+  responseDiv.innerHTML = marked.parse(content || "");
+  div.appendChild(responseDiv);
+
+  if (truncated) {
+    const note = document.createElement('div');
+    note.className = 'truncated-note';
+    note.textContent = 'Response cut off, increase max_new_tokens.';
+    div.appendChild(note);
+  }
+
+  const srcDiv = document.createElement('div');
+  srcDiv.className = 'sources-holder';
+  renderSources(srcDiv, sources);
+  div.appendChild(srcDiv);
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'toolbar';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.innerHTML = ICON.copy; copyBtn.title = 'Copy answer';
+  copyBtn.onclick = () => copyAnswer(index, copyBtn);
+  toolbar.appendChild(copyBtn);
+
+  const regenBtn = document.createElement('button');
+  regenBtn.innerHTML = ICON.regen; regenBtn.title = 'Regenerate answer';
+  regenBtn.onclick = () => regenerate(index);
+  toolbar.appendChild(regenBtn);
+
+  const upBtn = document.createElement('button');
+  upBtn.innerHTML = ICON.up; upBtn.title = 'Good answer';
+  upBtn.className = vote === 'up' ? 'active-up' : '';
+  upBtn.onclick = () => vote_(index, turnId, 'up', upBtn, downBtn);
+  toolbar.appendChild(upBtn);
+
+  const downBtn = document.createElement('button');
+  downBtn.innerHTML = ICON.down; downBtn.title = 'Bad answer';
+  downBtn.className = vote === 'down' ? 'active-down' : '';
+  downBtn.onclick = () => vote_(index, turnId, 'down', upBtn, downBtn);
+  toolbar.appendChild(downBtn);
+
+  const feedbackStatus = document.createElement('span');
+  feedbackStatus.className = 'feedback-status';
+  feedbackStatus.id = `feedback-status-${index}`;
+  toolbar.appendChild(feedbackStatus);
+
+  div.appendChild(toolbar);
+  chatWindow.appendChild(div);
+  return responseDiv;
+}
+
+async function sendMessage() {
+  const text = promptInput.value.trim();
+  if (!text) return;
+  if (docs.some(d => d.busy)) { status.textContent = "Please wait until the attached file has been read."; return; }
+  promptInput.value = "";
+  messages.push({ role: 'user', content: text });
+  renderAll();
+  await streamAssistantReply();
+}
+
+async function regenerate(index) {
+  // Drop this assistant message and everything after it, then re-send the
+  // conversation as it stood right before this reply.
+  messages = messages.slice(0, index);
+  renderAll();
+  await streamAssistantReply();
+}
+
+async function streamAssistantReply() {
+  sendBtn.disabled = true;
+  stopBtn.disabled = false;
+  syncInput();
+  status.textContent = "Streaming...";
+
+  currentController = new AbortController();
+
+  const placeholderIndex = messages.length;
+  messages.push({ role: 'assistant', content: '', turn_id: null, truncated: false, vote: null, sources: null });
+  renderAll();
+  const responseDiv = document.querySelector(`#msg-${placeholderIndex} .response`);
+
+  const docIds = docs.filter(d => d.doc_id && !d.busy).map(d => d.doc_id);
+  const planText = (window.currentPlanContext && window.currentPlanContext()) || "";   // attached patrol plan (skills/skills_panel.js)
+  const aircraftIds = (window.currentAircraftContext && window.currentAircraftContext()) || null;   // attached aircraft (same file)
+  messages[placeholderIndex].with_doc = docIds.length > 0;                             // only uploaded-file turns are kept out of the logs
+  messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft' : null);   // follow-ups in a skill chat are logged with this label (the plan itself never is)
+
+  try {
+    const resp = await fetch(CHAT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+      body: JSON.stringify({
+        messages: messages.slice(0, placeholderIndex).map(m => ({ role: m.role, content: m.content })),
+        ...(docIds.length ? { session_id: SESSION_ID, doc_ids: docIds } : {}),
+        ...(planText ? { plan_context: planText } : {}),
+        ...(aircraftIds ? { aircraft_ids: aircraftIds } : {})
+      }),
+      signal: currentController.signal
+    });
+
+    if (!resp.ok) {
+      let detail = resp.statusText;
+      try { detail = (await resp.json()).detail || detail; } catch (e) {}
+      if (resp.status === 410) { docs = []; renderChips(); }   // the server no longer has the files
+      status.textContent = "Error: " + detail;
+      messages.pop();
+      renderAll();
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let accumulated = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const item = JSON.parse(line);
+        messages[placeholderIndex].turn_id = item.turn_id;
+        if (item.sources) messages[placeholderIndex].sources = item.sources;
+        if (item.error) status.textContent = "Server error: " + item.error;
+        if (item.chunk) {
+          accumulated += item.chunk;
+          messages[placeholderIndex].content = accumulated;
+          if (responseDiv) responseDiv.innerHTML = marked.parse(accumulated);
+          chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+        if (item.done) {
+          messages[placeholderIndex].truncated = !!item.truncated;
+        }
+      }
+    }
+    if (!status.textContent.startsWith("Server error")) status.textContent = "Done.";
+    renderAll();
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      status.textContent = "Stopped. The GPU server may still be finishing this reply in the background.";
+    } else {
+      status.textContent = "Request failed: " + err;
+      messages.pop();
+      renderAll();
+    }
+  } finally {
+    sendBtn.disabled = false;
+    stopBtn.disabled = true;
+    currentController = null;
+    syncInput();
+  }
+}
+
+
+function renderSources(container, sources) {
+  // Excerpts the answer was based on (text inserted with textContent, never as HTML).
+  container.innerHTML = "";
+  if (!sources || !sources.length) return;
+  const det = document.createElement('details');
+  det.className = 'sources';
+  const sum = document.createElement('summary');
+  const nUp = sources.filter(s => s.uploaded).length;
+  sum.textContent = `Sources (${sources.length} excerpts searched` + (nUp ? `, ${nUp} from your document` : '') + `)`;
+  det.appendChild(sum);
+  const ol = document.createElement('ol');
+  sources.forEach(s => {
+    const li = document.createElement('li');
+    const d = document.createElement('div'); d.className = 'doc' + (s.uploaded ? ' uploaded' : ''); d.textContent = s.doc_id || '(unknown document)';
+    const t = document.createElement('div'); t.className = 'snip'; t.textContent = (s.snippet || '') + ' …';
+    li.appendChild(d); li.appendChild(t); ol.appendChild(li);
+  });
+  det.appendChild(ol);
+  container.appendChild(det);
+}
+
+// ---------------------------------------------------------------- attached documents
+const noticeEl = document.getElementById('notice');
+function notice(text) { noticeEl.textContent = text || ""; }
+
+function renderChips() {
+  const box = document.getElementById('docChips');
+  box.innerHTML = "";
+  docs.forEach(d => {
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (d.busy ? ' busy' : '');
+    const label = document.createElement('span');
+    let info = d.busy ? 'reading...' : (d.pages ? `${d.pages} pages, ` : '') + (d.mode === 'whole' ? 'used whole' : 'searched for each question');
+    label.textContent = `${d.name} (${info})`;
+    chip.appendChild(label);
+    if (!d.busy) {
+      const x = document.createElement('button');
+      x.className = 'x'; x.textContent = '\u00d7'; x.title = 'Remove this file';
+      x.onclick = () => removeDoc(d);
+      chip.appendChild(x);
+    }
+    box.appendChild(chip);
+  });
+}
+
+async function uploadFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!['pdf', 'docx', 'txt'].includes(ext)) { notice(`${file.name}: only PDF, DOCX and TXT files can be attached.`); return; }
+  if (file.size > MAX_FILE_MB * 1024 * 1024) { notice(`${file.name}: larger than ${MAX_FILE_MB} MB.`); return; }
+  if (docs.length >= MAX_DOCS) { notice(`At most ${MAX_DOCS} files can be attached. Remove one first.`); return; }
+  notice("");
+  const entry = { name: file.name, busy: true };
+  docs.push(entry);
+  renderChips();
+  status.textContent = `Reading ${file.name} ... (scanned PDFs are read with OCR and take longer)`;
+  try {
+    const resp = await fetch(`${UPLOAD_URL}?session_id=${SESSION_ID}&filename=${encodeURIComponent(file.name)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'x-api-key': API_KEY },
+      body: file
+    });
+    let data = {};
+    try { data = await resp.json(); } catch (e) {}
+    if (!resp.ok) {
+      docs = docs.filter(d => d !== entry); renderChips();
+      notice(`${file.name}: ${data.detail || resp.statusText}`);
+      status.textContent = "";
+      return;
+    }
+    Object.assign(entry, data, { busy: false });
+    renderChips();
+    status.textContent = `${file.name} attached.`;
+    if (data.warnings && data.warnings.length) notice(`${file.name}: ` + data.warnings.join(' '));
+  } catch (err) {
+    docs = docs.filter(d => d !== entry); renderChips();
+    notice(`${file.name}: upload failed (${err}).`);
+    status.textContent = "";
+  }
+}
+
+async function removeDoc(entry) {
+  docs = docs.filter(d => d !== entry);
+  renderChips();
+  if (entry.doc_id) {
+    try {
+      await fetch(`${UPLOAD_URL}/${entry.doc_id}?session_id=${SESSION_ID}`, { method: 'DELETE', headers: { 'x-api-key': API_KEY } });
+    } catch (e) {}
+  }
+}
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  e.target.value = "";
+  for (const f of files) await uploadFile(f);
+});
+
+function stopStreaming() {
+  if (currentController) currentController.abort();
+}
+
+const FEEDBACK_REASONS = [['wrong', 'Factually wrong'], ['outdated', 'Outdated information'], ['not_relevant', "Doesn't answer my question"],
+                          ['incomplete', 'Incomplete'], ['repeats', "Repeats itself or doesn't stop"], ['sources', "Sources don't match the answer"],
+                          ['other', 'Other']];
+
+function closeFeedbackForm(index) { const f = document.getElementById(`fb-form-${index}`); if (f) f.remove(); }
+
+// The thumbs-down form: tick what went wrong and/or write a comment. The vote itself has already been saved (vote_ below);
+// this sends a second record with the same turn_id (server: POST /feedback/details).
+function openFeedbackForm(index, turnId, statusEl) {
+  const host = document.getElementById(`msg-${index}`);
+  if (!host || document.getElementById(`fb-form-${index}`)) return;
+  const form = document.createElement('div');
+  form.className = 'fb-form';
+  form.id = `fb-form-${index}`;
+  const title = document.createElement('div');
+  title.className = 'fb-title';
+  title.textContent = 'What went wrong? (optional)';
+  form.appendChild(title);
+  const chips = document.createElement('div');
+  chips.className = 'fb-chips';
+  FEEDBACK_REASONS.forEach(([id, label]) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'fb-chip';
+    chip.dataset.reason = id;
+    chip.textContent = label;
+    chip.setAttribute('aria-pressed', 'false');
+    chip.onclick = () => { const on = chip.classList.toggle('on'); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    chips.appendChild(chip);
+  });
+  form.appendChild(chips);
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Tell us more (optional)';
+  ta.maxLength = 2000;
+  form.appendChild(ta);
+  const actions = document.createElement('div');
+  actions.className = 'fb-actions';
+  const sendB = document.createElement('button');
+  sendB.type = 'button'; sendB.className = 'primary'; sendB.textContent = 'Send';
+  const skipB = document.createElement('button');
+  skipB.type = 'button'; skipB.textContent = 'Skip';
+  skipB.onclick = () => closeFeedbackForm(index);
+  sendB.onclick = async () => {
+    const reasons = Array.from(form.querySelectorAll('.fb-chip.on')).map(c => c.dataset.reason);
+    const comment = ta.value.trim();
+    if (!reasons.length && !comment) { closeFeedbackForm(index); return; }
+    sendB.disabled = true;
+    try {
+      const resp = await fetch(FEEDBACK_URL + '/details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+        body: JSON.stringify({ turn_id: turnId, reasons, comment: comment || null })
+      });
+      if (resp.ok) { statusEl.textContent = 'thanks, feedback saved'; closeFeedbackForm(index); }
+      else { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+    } catch (e) { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+  };
+  actions.appendChild(sendB);
+  actions.appendChild(skipB);
+  form.appendChild(actions);
+  host.appendChild(form);
+}
+
+async function vote_(index, turnId, voteValue, upBtn, downBtn) {
+  messages[index].vote = voteValue;
+  upBtn.className = voteValue === 'up' ? 'active-up' : '';
+  downBtn.className = voteValue === 'down' ? 'active-down' : '';
+
+  const feedbackStatus = document.getElementById(`feedback-status-${index}`);
+  if (voteValue === 'up') closeFeedbackForm(index);
+
+  feedbackStatus.textContent = "saving...";
+  try {
+    const resp = await fetch(FEEDBACK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+      body: JSON.stringify({
+        turn_id: turnId,
+        vote: voteValue,
+        comment: null,                                  // the written comment now comes from the form (/feedback/details)
+        with_document: !!messages[index].with_doc,
+        skill: messages[index].skill || null,
+        messages: messages.slice(0, index + 1).map(m => ({ role: m.role, content: m.content }))
+      })
+    });
+    feedbackStatus.textContent = resp.ok ? "feedback saved" : "failed to save feedback";
+  } catch (e) {
+    feedbackStatus.textContent = "failed to save feedback";
+  }
+  if (voteValue === 'down') openFeedbackForm(index, turnId, feedbackStatus);
+}
+syncInput();
+</script>
+<script src="skills/patrol_plan_text.js"></script>
+<script src="skills/skills_panel.js"></script>
+<script>
+// PWA: the service worker only works on a web address (https), not when the file is opened from disk
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+
+</body>
+</html>
